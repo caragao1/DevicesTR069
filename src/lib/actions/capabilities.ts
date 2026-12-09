@@ -1,5 +1,7 @@
 "use server";
 
+import { randomBytes } from "crypto";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireSession } from "@/lib/session";
@@ -10,6 +12,8 @@ import {
   listDevicesPage,
   type DiscoveredDevice,
 } from "@/lib/acs-client";
+
+const REPORT_SHARE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 
 export async function registerEquipmentCapabilityAction(formData: FormData) {
   const session = await requireSession();
@@ -119,4 +123,27 @@ export async function registerCapabilityBySerialAction(
     };
   }
   return result;
+}
+
+// ---- Link público temporário do relatório comparativo ---------------------
+
+export async function createReportShareAction(
+  ids: string[],
+  onlyDiff: boolean
+): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  const session = await requireSession();
+  const cleanIds = [...new Set(ids.map((id) => id.trim()).filter(Boolean))];
+  if (!cleanIds.length) {
+    return { ok: false, error: "Nenhum equipamento selecionado para compartilhar." };
+  }
+
+  const token = randomBytes(24).toString("base64url");
+  const expiresAt = new Date(Date.now() + REPORT_SHARE_LIFETIME_MS);
+  await prisma.capabilityReportShare.create({
+    data: { token, ids: cleanIds, onlyDiff, expiresAt, createdById: session.userId },
+  });
+
+  const host = (await headers()).get("host") ?? "";
+  const protocol = host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https";
+  return { ok: true, url: `${protocol}://${host}/capacidades/relatorio/compartilhado/${token}` };
 }

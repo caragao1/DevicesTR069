@@ -23,6 +23,7 @@ model User {
 
   acsSession AcsSession?
   scripts    Script[]
+  reportShares CapabilityReportShare[]
 }
 
 model DeviceModel {
@@ -117,4 +118,23 @@ model Script {
   updatedAt   DateTime @updatedAt
 
   @@index([operation])
+}
+
+// Link público e temporário para um relatório comparativo de capacidades
+// (ver /capacidades/relatorio), gerado para compartilhar com alguém de fora
+// do sistema. Guarda só os IDs dos equipamentos e o filtro usado — os dados
+// em si continuam vindo de EquipmentCapability, nunca duplicados aqui. Expira
+// sozinho (ver verificação em app code); não guarda dado de cliente, só o
+// mesmo resumo de capacidades que já é público em /capacidades/relatorio.
+model CapabilityReportShare {
+  id          String   @id @default(cuid())
+  token       String   @unique
+  ids         String[]
+  onlyDiff    Boolean  @default(false)
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@index([expiresAt])
 }
