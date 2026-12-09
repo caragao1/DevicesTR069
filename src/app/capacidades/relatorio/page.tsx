@@ -137,9 +137,9 @@ export default async function CapabilitiesReportPage({
             <span className="flex items-center gap-1"><Cell value={null} /> não informado pelo ACS</span>
             <span className="flex items-center gap-1">
               <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700 dark:bg-teal-950 dark:text-teal-300">
-                15/20
+                X/Y
               </span>
-              recursos suportados
+              recursos suportados pelo equipamento (ao lado do nome, no cabeçalho de cada coluna)
             </span>
             {records.length > 1 && (
               <span className="flex items-center">
