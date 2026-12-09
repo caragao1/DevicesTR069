@@ -517,7 +517,10 @@ export function CapabilityDiscovery({
                             </Link>
                           ) : status?.state === "none" ? (
                             <span className="text-amber-700 dark:text-amber-400" title={status.message}>
-                              Sem capacidades no ACS
+                              Sem capacidades no ACS ·{" "}
+                              <Link href="/capacidades/nao-homologados" className="underline">
+                                ver lista
+                              </Link>
                             </span>
                           ) : status?.state === "error" ? (
                             <span className="text-red-700 dark:text-red-400">{status.message}</span>

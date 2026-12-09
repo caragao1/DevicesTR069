@@ -232,8 +232,18 @@ export async function fetchAndStoreCapabilities(
 
   // O ACS reconhece o equipamento mas não tem capacidades cadastradas para
   // esse modelo/firmware: a resposta vem só com "device", sem "capabilities".
+  // Registrado em UnhomologatedEquipment ("não homologados") até o ACS passar
+  // a informar capacidades para essa combinação.
   if (manufacturer && modelName && hardware && firmwareVersion && data.capabilities == null) {
     const pkg = requiredString(data.device?.packageVersion);
+    const key = { manufacturer, modelName, hardware, firmwareVersion };
+    await prisma.unhomologatedEquipment
+      .upsert({
+        where: { manufacturer_modelName_hardware_firmwareVersion: key },
+        update: { packageVersion: pkg, serialNumber },
+        create: { ...key, packageVersion: pkg, serialNumber },
+      })
+      .catch(() => {});
     return {
       ok: false,
       noCapabilities: true,
@@ -291,6 +301,11 @@ export async function fetchAndStoreCapabilities(
     update: fields,
     create: { ...key, ...fields },
   });
+  // Agora o ACS informou capacidades para essa combinação: sai da lista de
+  // não homologados, se estava lá.
+  await prisma.unhomologatedEquipment
+    .delete({ where: { manufacturer_modelName_hardware_firmwareVersion: key } })
+    .catch(() => {});
 
   return { ok: true, id: record.id, created: !existed };
 }

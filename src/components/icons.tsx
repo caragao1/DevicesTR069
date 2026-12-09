@@ -119,6 +119,16 @@ export function ExternalLinkIcon({ className }: IconProps) {
   );
 }
 
+export function WarningIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 3.5 2.5 20h19L12 3.5Z" />
+      <path d="M12 9.5v4" />
+      <circle cx="12" cy="16.5" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 export function CodeIcon({ className }: IconProps) {
   return (
     <svg {...base} className={className}>
