@@ -458,6 +458,7 @@ export function CapabilityDiscovery({
                     <th className="px-3 py-2">Fabricante / modelo</th>
                     <th className="px-3 py-2">Hardware</th>
                     <th className="px-3 py-2">Firmware</th>
+                    <th className="px-3 py-2">Pacote ACS</th>
                     <th className="px-3 py-2">Na base</th>
                     <th className="px-3 py-2">SN consultado</th>
                     <th className="px-3 py-2">Situação</th>
@@ -484,6 +485,17 @@ export function CapabilityDiscovery({
                         </td>
                         <td className="px-3 py-2 font-mono text-xs">{combo.hardware}</td>
                         <td className="px-3 py-2 font-mono text-xs">{combo.firmwareVersion}</td>
+                        <td className="px-3 py-2 font-mono text-xs">
+                          {combo.packageVersions.length ? combo.packageVersions.join(" / ") : "—"}
+                          {status?.state === "none" && !isLegacyPackage(combo) && (
+                            <span
+                              className="ml-1 text-amber-600 dark:text-amber-400"
+                              title="Pacote não é v1/v2, mas o ACS mesmo assim não tem capacidades cadastradas para esse hardware/firmware — vale reportar ao fornecedor do ACS."
+                            >
+                              ⚠
+                            </span>
+                          )}
+                        </td>
                         <td className="px-3 py-2 text-xs text-stone-600 dark:text-slate-400">
                           {combo.count} ({combo.onlineCount} online)
                         </td>
