@@ -11,6 +11,7 @@ import {
   PlusIcon,
   SearchIcon,
   UsersIcon,
+  WarningIcon,
 } from "@/components/icons";
 import { ManufacturerLink } from "@/components/ManufacturerLink";
 import { SidebarNavLink } from "@/components/SidebarNavLink";
@@ -86,6 +87,11 @@ export async function Sidebar({
           label="Equipamentos registrados"
           exact={["/capacidades/relatorio"]}
           prefixes={["/capacidades/registro/"]}
+        />
+        <SidebarNavLink
+          href="/capacidades/nao-homologados"
+          icon={<WarningIcon className="h-[17px] w-[17px]" />}
+          label="Não homologados"
         />
         {session && (
           <SidebarNavLink

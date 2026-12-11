@@ -38,6 +38,9 @@ yarn-error.log*
 /prisma/*.db
 /prisma/*.db-journal
 
+# backups gerados por scripts/export-equipment-backup.mjs (dado, não código)
+/backups/
+
 # vercel
 .vercel
 
