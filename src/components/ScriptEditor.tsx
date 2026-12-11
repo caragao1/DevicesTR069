@@ -238,13 +238,36 @@ function GeneratorFields({
       {config.operation === "SET_URL" && (
         <div className="grid gap-4">
           <label className="flex flex-col gap-1 text-sm">
-            <span className={labelClass}>URL nova (TO_URL) *</span>
+            <span className={labelClass}>URL nova (TO_URL){config.allowEmptyToUrl ? "" : " *"}</span>
             <input
               value={config.toUrl}
               onChange={(event) => update({ toUrl: event.target.value })}
-              placeholder="http://acs.exemplo.com.br:80/tr069"
+              placeholder={
+                config.allowEmptyToUrl
+                  ? "vazio = remove o apontamento ao ACS"
+                  : "http://acs.exemplo.com.br:80/tr069"
+              }
               className={`${inputClass} font-mono`}
             />
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={config.allowEmptyToUrl}
+              onChange={(event) => update({ allowEmptyToUrl: event.target.checked })}
+              className="mt-0.5"
+            />
+            <span>
+              <span className={labelClass}>Permitir URL vazia</span> — deixa
+              TO_URL em branco de propósito, para remover o apontamento ao ACS.
+              {config.allowEmptyToUrl && (
+                <span className="mt-1 block rounded-md border border-red-200 bg-red-50 px-2 py-1.5 font-semibold text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+                  O equipamento para de ser gerenciado por aqui até alguém
+                  reconfigurar a URL manualmente (local ou por outro
+                  provisionamento). Confira a lista de SNs com cuidado.
+                </span>
+              )}
+            </span>
           </label>
           <label className="flex flex-col gap-1 text-sm">
             <span className={labelClass}>Só reapontar quem está em (FROM_URL)</span>

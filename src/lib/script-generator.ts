@@ -32,6 +32,9 @@ export type SetUrlConfig = CommonConfig & {
   operation: "SET_URL";
   fromUrls: string[];
   toUrl: string;
+  // Permite TO_URL vazio de propósito (remove o apontamento do ACS do
+  // equipamento) — sem isso, string vazia é tratada como campo não preenchido.
+  allowEmptyToUrl: boolean;
   onlyOnline: boolean;
 };
 
@@ -72,6 +75,7 @@ export function defaultConfig(operation: GeneratorOperation): GeneratorConfig {
         operation,
         fromUrls: [],
         toUrl: "",
+        allowEmptyToUrl: false,
         onlyOnline: true,
       };
     case "DELETE":
@@ -127,8 +131,15 @@ export function validateConfig(config: GeneratorConfig): string[] {
   }
 
   if (config.operation === "SET_URL") {
-    if (!/^https?:\/\/\S+$/i.test(config.toUrl.trim())) {
-      errors.push("URL nova precisa começar com http:// ou https://.");
+    const toUrl = config.toUrl.trim();
+    if (toUrl === "") {
+      if (!config.allowEmptyToUrl) {
+        errors.push(
+          'URL nova é obrigatória — ou marque "Permitir URL vazia" se a intenção é remover o apontamento do ACS.'
+        );
+      }
+    } else if (!/^https?:\/\/\S+$/i.test(toUrl)) {
+      errors.push("URL nova precisa começar com http:// ou https:// (ou ficar vazia, com a opção abaixo marcada).");
     }
     config.fromUrls.forEach((url) => {
       if (url.trim() && !/^https?:\/\/\S+$/i.test(url.trim())) {
@@ -376,6 +387,14 @@ window.__massScriptReport = report;
 
 function generateSetUrl(config: SetUrlConfig): string {
   const fromUrls = config.fromUrls.map((url) => url.trim()).filter(Boolean);
+  const toUrl = config.toUrl.trim();
+  const emptyWarning = toUrl
+    ? ""
+    : ` *
+ * TO_URL VAZIO DE PROPÓSITO: remove o apontamento ao ACS do equipamento.
+ * Ele para de ser gerenciado por aqui até alguém reconfigurar a URL — local
+ * no equipamento ou por outro provisionamento. Confira a lista com cuidado.
+ *`;
   return `/**
  * Reaponta em massa a URL do ACS (ManagementServer.URL). Cole no console do
  * navegador com o painel aberto e logado — usa o cookie de sessão da própria aba.
@@ -385,10 +404,12 @@ ${CSV_DOC}
  * Só altera quem hoje está em FROM_URL (comparação ignora porta padrão, barra
  * final e maiúsculas). Deixe FROM_URL = [] para alterar todos da lista.
  * Comece com DRY_RUN = true e confira o relatório antes de valer.
+${emptyWarning}
  */
 
 const FROM_URL = ${js(fromUrls)}; // só reaponta quem está nesses valores; [] = qualquer
-const TO_URL = ${js(config.toUrl.trim())};
+const TO_URL = ${js(toUrl)};
+const TO_URL_LABEL = TO_URL || '(vazio — remove o apontamento)';
 ${commonConstants(config, "true = só relatório, não envia nada")}
 const ONLY_ONLINE = ${config.onlyOnline}; // a task expira em ~1 intervalo periódico; offline vira pendência pra rodar depois
 const CONCURRENCY = ${config.concurrency}; // devices em paralelo; cada um vira um connection request no ACS
@@ -429,7 +450,7 @@ ${FETCH_DEVICE}
         const dataModel = device.dataModel; // 'InternetGatewayDevice' (TR-098) ou 'Device' (TR-181)
 
         if (normalizeUrl(current) === goal) {
-            console.log(\`– \${sn} — já aponta para \${TO_URL}\`);
+            console.log(\`– \${sn} — já aponta para \${TO_URL_LABEL}\`);
             report.alreadyOk.push(sn);
             return;
         }
@@ -444,7 +465,7 @@ ${OFFLINE_CHECK}
 
         const path = \`\${dataModel}.ManagementServer.URL\`;
         if (DRY_RUN) {
-            console.log(\`· \${sn} — [dry-run] \${path}: "\${current}" → "\${TO_URL}"\`);
+            console.log(\`· \${sn} — [dry-run] \${path}: "\${current}" → "\${TO_URL_LABEL}"\`);
             report.sent.push({ sn, path, from: current });
             return;
         }
@@ -456,7 +477,7 @@ ${OFFLINE_CHECK}
         });
 
         if (patch.ok) {
-            console.log(\`✓ \${sn} — \${path}: "\${current}" → "\${TO_URL}"\`);
+            console.log(\`✓ \${sn} — \${path}: "\${current}" → "\${TO_URL_LABEL}"\`);
             report.sent.push({ sn, path, from: current });
         } else {
             console.warn(\`✗ \${sn} — PATCH HTTP \${patch.status} \${await patch.text().catch(() => '')}\`);
@@ -603,6 +624,7 @@ export function parseConfig(raw: unknown): GeneratorConfig | null {
               .filter(Boolean)
           : [],
         toUrl: typeof value.toUrl === "string" ? value.toUrl : "",
+        allowEmptyToUrl: typeof value.allowEmptyToUrl === "boolean" ? value.allowEmptyToUrl : false,
         onlyOnline: typeof value.onlyOnline === "boolean" ? value.onlyOnline : true,
       };
     case "DELETE":
