@@ -449,7 +449,11 @@ ${FETCH_DEVICE}
         const current = device.deviceInfo?.pointingUrl || '';
         const dataModel = device.dataModel; // 'InternetGatewayDevice' (TR-098) ou 'Device' (TR-181)
 
-        if (normalizeUrl(current) === goal) {
+        // Com alvo vazio, "current" vazio não prova nada: o ACS também manda
+        // vazio quando simplesmente não informa pointingUrl pra esse device
+        // (comum em alguns data models). Nesse caso nunca pula por já-ok —
+        // reenviar vazio num device que já está vazio não tem efeito colateral.
+        if (goal !== '' && normalizeUrl(current) === goal) {
             console.log(\`– \${sn} — já aponta para \${TO_URL_LABEL}\`);
             report.alreadyOk.push(sn);
             return;
